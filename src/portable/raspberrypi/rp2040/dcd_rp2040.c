@@ -563,7 +563,9 @@ void dcd_edpt_clear_stall(uint8_t rhport, uint8_t ep_addr) {
   if (epnum != 0) {
     struct hw_endpoint* ep = hw_endpoint_get(epnum, dir);
 
-    if (ep->state == EPSTATE_ACTIVE) {
+    // An E15-deferred bulk IN (PENDING) is in flight too: one buffer may still be armed while the
+    // other waits for the SOF, and the hardware buffer selector already points past the sent one.
+    if (ep->state == EPSTATE_ACTIVE || ep->state == EPSTATE_PENDING) {
       // Clear-halt on an endpoint with an in-flight transfer is used as a data-toggle reset
       // (e.g. usbtest case 29) rather than to recover from a real stall (a stall aborts the
       // transfer, leaving the endpoint IDLE). Abort and re-issue the transfer with the toggle
