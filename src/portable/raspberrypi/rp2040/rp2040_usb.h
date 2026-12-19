@@ -106,10 +106,12 @@ typedef struct hw_endpoint {
 #if CFG_TUD_ENABLED
   uint8_t future_bufid; // which buffer holds next data
   uint8_t future_len;   // next data len
+  uint16_t rx_last_len; // OUT: share of the transfer in the buffer armed LAST (the buffer itself is armed for a full packet)
 #endif
 
 #if CFG_TUSB_RP2_ERRATA_E15
   bool e15_bulk_in; // Errata15 device bulk in
+  uint8_t e15_idle; // while pending: buffers (bit 0/1) whose completion is handled, for the SOF to arm
 #endif
 
 #if CFG_TUH_ENABLED
@@ -143,6 +145,12 @@ void rp2usb_init(void);
 // if usb hardware is in host mode
 TU_ATTR_ALWAYS_INLINE static inline bool rp2usb_is_host_mode(void) {
   return (usb_hw->main_ctrl & USB_MAIN_CTRL_HOST_NDEVICE_BITS) ? true : false;
+}
+
+// Bit of an endpoint in the per-endpoint registers (BUFF_STATUS, BUFF_CPU_SHOULD_HANDLE, EP_ABORT, EP_ABORT_DONE):
+// 2n for EPn IN, 2n+1 for EPn OUT.
+TU_ATTR_ALWAYS_INLINE static inline uint32_t rp2usb_ep_bit(uint8_t ep_addr) {
+  return TU_BIT((tu_edpt_number(ep_addr) << 1) | (tu_edpt_dir(ep_addr) == TUSB_DIR_IN ? 0u : 1u));
 }
 
 extern critical_section_t rp2usb_lock;
